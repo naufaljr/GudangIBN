@@ -1,4 +1,4 @@
-# GudangApp — Aplikasi Manajemen Pergudangan
+# GudangApp — Aplikasi Manajemen Pergudangan IBN
 
 Aplikasi web full-stack sederhana untuk mengelola pergudangan: data barang, stok masuk/keluar, kategori, supplier, dan laporan stok. Dibangun dengan Node.js (Express) + SQLite.
 
@@ -19,14 +19,6 @@ npm start
 ```
 
 Buka http://localhost:3000
-
-### Akun demo
-
-| Username | Password |
-|----------|----------|
-| admin    | admin123 |
-
-Database `gudang.db` dibuat dan diisi data contoh otomatis saat pertama kali dijalankan.
 
 ## Struktur
 
