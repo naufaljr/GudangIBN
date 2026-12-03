@@ -1,0 +1,45 @@
+<%- include('partial/head', { title: 'Supplier', active: 'supplier' }) %>
+
+<h1 class="page-title">Data Penyedia <small>Daftar penyedia untuk transaksi stok masuk</small></h1>
+
+<% if (typeof flash !== 'undefined' && (flash.ok || flash.err)) { %>
+  <div class="flash <%= flash.ok ? 'ok' : 'err' %>"><%= flash.ok || flash.err %></div>
+<% } %>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Tambah Penyedia</h3>
+    <form method="POST" action="/supplier">
+      <div style="margin-bottom:12px"><label>Nama Perusahaan *</label><input name="nama_perusahaan" required placeholder="PT / CV ..."></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div><label>Person in Charge</label><input name="kontak_person"></div>
+        <div><label>Telepon</label><input name="telepon"></div>
+        <div><label>Email</label><input type="email" name="email"></div>
+        <div><label>Alamat</label><input name="alamat"></div>
+      </div>
+      <button class="btn btn-primary">Simpan</button>
+    </form>
+  </div>
+  <div class="card">
+    <h3>Daftar Penyedia <span class="badge-n"><%= suppliers.length %></span></h3>
+    <table>
+      <thead><tr><th>Perusahaan</th><th>Telepon</th><th class="td-right">Jml Transaksi</th><th></th></tr></thead>
+      <tbody>
+      <% if (suppliers.length === 0) { %><tr><td colspan="4" style="text-align:center;color:var(--muted)">Belum ada penyedia</td></tr><% } %>
+      <% suppliers.forEach(function(s) { %>
+        <tr>
+          <td><strong><%= s.nama_perusahaan %></strong><br><span style="font-size:12.5px;color:var(--muted)"><%= s.kontak_person || '' %> · <%= s.email || '' %><% if (s.alamat) { %> · <%= s.alamat %><% } %></span></td>
+          <td><%= s.telepon || '-' %></td>
+          <td class="td-right"><%= s.jml %></td>
+          <td class="td-right">
+            <form method="POST" action="/supplier/<%= s.id %>/delete" onsubmit="return confirm('Hapus supplier <%= s.nama_perusahaan %>?')">
+              <button class="btn btn-danger btn-sm">Hapus</button>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('partial/tail') %>

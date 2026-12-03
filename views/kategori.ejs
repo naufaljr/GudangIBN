@@ -1,0 +1,39 @@
+<%- include('partial/head', { title: 'Kategori', active: 'kategori' }) %>
+
+<h1 class="page-title">Kategori Barang <small>Grupkan barang berdasarkan jenis atau kegunaan</small></h1>
+
+<% if (typeof flash !== 'undefined' && (flash.ok || flash.err)) { %>
+  <div class="flash <%= flash.ok ? 'ok' : 'err' %>"><%= flash.ok || flash.err %></div>
+<% } %>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Tambah Kategori</h3>
+    <form method="POST" action="/kategori">
+      <div style="margin-bottom:12px"><label>Nama Kategori *</label><input name="nama" required placeholder="Mis. Kelistrikan"></div>
+      <div style="margin-bottom:12px"><label>Deskripsi</label><input name="deskripsi" placeholder="Opsional"></div>
+      <button class="btn btn-primary">Simpan</button>
+    </form>
+  </div>
+  <div class="card">
+    <h3>Daftar Kategori <span class="badge-n"><%= categories.length %></span></h3>
+    <table>
+      <thead><tr><th>Nama</th><th>Deskripsi</th><th class="td-right">Jml Barang</th><th></th></tr></thead>
+      <tbody>
+      <% if (categories.length === 0) { %><tr><td colspan="4" style="text-align:center;color:var(--muted)">Belum ada kategori</td></tr><% } %>
+      <% categories.forEach(function(c) { %>
+        <tr>
+          <td><strong><%= c.nama %></strong></td><td style="color:var(--muted)"><%= c.deskripsi || '-' %></td>
+          <td class="td-right"><%= c.jml %></td>
+          <td class="td-right">
+            <form method="POST" action="/kategori/<%= c.id %>/delete" onsubmit="return confirm('Hapus kategori <%= c.nama %>? Barang di kategori ini akan tanpa kategori.')">
+              <button class="btn btn-danger btn-sm">Hapus</button>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('partial/tail') %>

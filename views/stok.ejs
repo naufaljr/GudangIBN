@@ -1,0 +1,86 @@
+<%- include('partial/head', { title: 'Stok Masuk / Keluar', active: 'stok' }) %>
+<%
+// Helper format tanggal DD-MM-YYYY (self-contained: selalu ada, tidak bergantung server)
+var fmtTgl = function (t) {
+  if (!t) return '-';
+  var p = String(t).slice(0, 10).split('-');
+  return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : t;
+};
+%>
+
+<h1 class="page-title">Stok Masuk / Keluar <small>Catat transaksi pergerakan stok gudang</small></h1>
+
+<% if (typeof flash !== 'undefined' && (flash.ok || flash.err)) { %>
+  <div class="flash <%= flash.ok ? 'ok' : 'err' %>"><%= flash.ok || flash.err %></div>
+<% } %>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>&#8681; Stok Masuk</h3>
+    <form method="POST" action="/stok/masuk">
+      <div class="fld" style="margin-bottom:12px"><label>Barang *</label>
+        <select name="item_id" required><option value="">— Pilih barang —</option>
+        <% items.forEach(function(i) { %><option value="<%= i.id %>"><%= i.kode %> — <%= i.nama %> (stok: <%= i.stok %>)</option><% }); %>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div><label>Penyedia</label>
+          <select name="supplier_id"><option value="">— Tanpa penyedia —</option>
+          <% suppliers.forEach(function(s) { %><option value="<%= s.id %>"><%= s.nama_perusahaan %></option><% }); %>
+          </select>
+        </div>
+        <div><label>S/N Barang</label><input name="sn" placeholder="Opsional"></div>
+        <div><label>Jumlah *</label><input type="number" name="jumlah" min="1" required></div>
+        <div><label>Tanggal</label><input type="date" name="tanggal" value="<%= new Date().toISOString().slice(0,10) %>"></div>
+        <div><label>Keterangan</label><input name="keterangan" placeholder="Nomor PO, catatan"></div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:14px">Catat Stok Masuk</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>&#8681; Stok Keluar</h3>
+    <form method="POST" action="/stok/keluar">
+      <div class="fld" style="margin-bottom:12px"><label>Barang *</label>
+        <select name="item_id" required><option value="">— Pilih barang —</option>
+        <% items.forEach(function(i) { %><option value="<%= i.id %>"><%= i.kode %> — <%= i.nama %> (stok: <%= i.stok %>)</option><% }); %>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div><label>Penerima *</label><input name="penerima" required placeholder="Nama divisi / orang"></div>
+        <div><label>S/N Barang</label><input name="sn" placeholder="Opsional"></div>
+        <div><label>Jumlah *</label><input type="number" name="jumlah" min="1" required></div>
+        <div><label>Tanggal</label><input type="date" name="tanggal" value="<%= new Date().toISOString().slice(0,10) %>"></div>
+        <div><label>Keterangan</label><input name="keterangan" placeholder="Tujuan / nomor dokumen"></div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:14px">Catat Stok Keluar</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Riwayat Stok Masuk <span class="badge-n"><a href="/laporan" style="text-decoration:none;font-size:12px">Laporan lengkap</a></span></h3>
+  <table>
+    <thead><tr><th>Tanggal</th><th>Barang</th><th class="td-right">Jumlah</th><th>S/N</th><th>Penyedia</th><th>Keterangan</th></tr></thead>
+    <tbody>
+    <% if (stockIn.length === 0) { %><tr><td colspan="6" style="text-align:center;color:var(--muted)">Belum ada transaksi</td></tr><% } %>
+    <% stockIn.forEach(function(r) { %>
+      <tr><td><%= fmtTgl(r.tanggal) %></td><td><%= r.item_kode %> — <%= r.item %></td><td class="td-right"><strong>+<%= r.jumlah %></strong></td><td><%= r.sn || '-' %></td><td><%= r.supplier || '-' %></td><td><%= r.keterangan || '-' %></td></tr>
+    <% }); %>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Riwayat Stok Keluar</h3>
+  <table>
+    <thead><tr><th>Tanggal</th><th>Barang</th><th class="td-right">Jumlah</th><th>S/N</th><th>Penerima</th><th>Keterangan</th></tr></thead>
+    <tbody>
+    <% if (stockOut.length === 0) { %><tr><td colspan="6" style="text-align:center;color:var(--muted)">Belum ada transaksi</td></tr><% } %>
+    <% stockOut.forEach(function(r) { %>
+      <tr><td><%= fmtTgl(r.tanggal) %></td><td><%= r.item_kode %> — <%= r.item %></td><td class="td-right"><strong style="color:var(--danger)">-<%= r.jumlah %></strong></td><td><%= r.sn || '-' %></td><td><%= r.penerima || '-' %></td><td><%= r.keterangan || '-' %></td></tr>
+    <% }); %>
+    </tbody>
+  </table>
+</div>
+<%- include('partial/tail') %>

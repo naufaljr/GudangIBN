@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk — Manajemen Pergudangan</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="login-wrap">
+  <div class="login-box">
+    <div class="brand">Gudang<span>IBN</span></div>
+    <div class="sub">Manajemen Pergudangan Infrastruktur dan Data Center Diskominfo Bantul</div>
+
+    <% if (error) { %><div class="flash err"><%= error %></div><% } %>
+
+    <form method="POST" action="/login">
+      <div class="fld">
+        <label>Username</label>
+        <input type="text" name="username" required autofocus>
+      </div>
+      <div class="fld">
+        <label>Password</label>
+        <input type="password" name="password" required>
+      </div>
+      <button class="btn btn-primary" style="width:100%">Masuk</button>
+    </form>
+    <div class="toggle-link"><a href="#" onclick="document.getElementById('regf').style.display='block';document.getElementById('loginf').style.display='none';return false">Belum punya akun? Registrasi</a></div>
+    <!--div class="login-hint">Akun demo: <strong>admin</strong> / <strong>admin123</strong></div-->
+
+    <form method="POST" action="/register" id="regf" style="display:none; margin-top:14px">
+      <div class="fld"><label>Nama Lengkap</label><input type="text" name="nama_lengkap" required></div>
+      <div class="fld"><label>Username</label><input type="text" name="username" required></div>
+      <div class="fld"><label>Password</label><input type="password" name="password" required minlength="4"></div>
+      <button class="btn btn-primary" style="width:100%">Registrasi</button>
+    </form>
+  </div>
+</body>
+</html>

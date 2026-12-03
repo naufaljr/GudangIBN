@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' && title ? title : 'GudangIBN' %> — Manajemen Pergudangan</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">Gudang<span>IBN</span></div>
+  <nav>
+    <a href="/dashboard" class="<%= active === 'dashboard' ? 'active' : '' %>"><span class="ico">&#9679;</span> Dashboard</a>
+    <a href="/barang" class="<%= active === 'barang' ? 'active' : '' %>"><span class="ico">&#9671;</span> Data Barang</a>
+    <a href="/stok" class="<%= active === 'stok' ? 'active' : '' %>"><span class="ico">&#8644;</span> Stok Masuk / Keluar</a>
+    <a href="/kategori" class="<%= active === 'kategori' ? 'active' : '' %>"><span class="ico">&#9775;</span> Kategori</a>
+    <a href="/supplier" class="<%= active === 'supplier' ? 'active' : '' %>"><span class="ico">&#128737;</span> Penyedia</a>
+    <a href="/laporan" class="<%= active === 'laporan' ? 'active' : '' %>"><span class="ico">&#9642;</span> Laporan Stok</a>
+  </nav>
+  <div class="foot">
+    <div class="uname"><%= user.nama %></div>
+    <form method="POST" action="/logout" style="display:inline"><button class="btn btn-ghost btn-sm" style="width:100%">Keluar</button></form>
+  </div>
+</aside>
+<main class="main">

@@ -1,0 +1,54 @@
+<%- include('partial/head', { title: 'Laporan Stok', active: 'laporan' }) %>
+
+<h1 class="page-title">Laporan Stok <small>Konsolidasi masuk, keluar, dan saldo per barang</small></h1>
+
+<div class="card">
+  <h3>Filter</h3>
+  <form style="display:flex;gap:12px;max-width:420px">
+    <input name="q" value="<%= search %>" placeholder="Cari kode / nama barang...">
+    <button class="btn btn-primary">Cari</button>
+    <a href="/laporan" class="btn btn-ghost">Reset</a>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Rekap Stok <span class="badge-n"><%= items.length %> barang</span></h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Kode</th><th>Barang</th><th>Kategori</th><th>S/N Barang</th>
+        <th class="td-right">Stok Awal</th><th class="td-right">Total Masuk</th><th class="td-right">Total Keluar</th>
+        <th class="td-right">Stok Sekarang</th><th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+    <% items.forEach(function(i) {
+        var awal = i.stok - i.total_in + i.total_out; // saldo sebelum transaksi
+      %>
+      <tr>
+        <td><%= i.kode %></td><td><strong><%= i.nama %></strong></td><td><%= i.kategori || '-' %></td><td><%= i.sn || '-' %></td>
+        <td class="td-right"><%= awal %> <%= i.satuan %></td>
+        <td class="td-right"><strong style="color:var(--success)">+<%= i.total_in %></strong></td>
+        <td class="td-right"><strong style="color:var(--danger)">-<%= i.total_out %></strong></td>
+        <td class="td-right"><strong><%= i.stok %></strong> <%= i.satuan %></td>
+        <td><% if (i.stok === 0) { %><span class="badge low">Habis</span>
+            <% } else if (i.stok <= i.min_stok) { %><span class="badge won">Menipis</span>
+            <% } else { %><span class="badge ok">Aman</span><% } %></td>
+      </tr>
+    <% }); %>
+    <% if (items.length === 0) { %><tr><td colspan="9" style="text-align:center;color:var(--muted)">Tidak ada data</td></tr><% } %>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <h3 style="margin:0">Ringkasan</h3>
+    <button onclick="window.print()" class="btn btn-ghost btn-sm">Cetak Laporan</button>
+  </div>
+  <div class="grid grid-2">
+    <div class="stat"><div class="ic blue">&#9671;</div><div><div class="v"><%= items.length %></div><div class="l">Jumlah Jenis Barang</div></div></div>
+    <div class="stat"><div class="ic amber">&#9888;</div><div><div class="v"><%= totals.low %></div><div class="l">Perlu Pemesanan Ulang</div></div></div>
+  </div>
+</div>
+<%- include('partial/tail') %>

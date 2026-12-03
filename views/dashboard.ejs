@@ -1,0 +1,249 @@
+<%- include('partial/head', { title: 'Dashboard', active: 'dashboard' }) %>
+<%
+// Helper format tanggal DD-MM-YYYY (self-contained: selalu ada, tidak bergantung server)
+var fmtTgl = function (t) {
+  if (!t) return '-';
+  var p = String(t).slice(0, 10).split('-');
+  return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : t;
+};
+%>
+
+<h1 class="page-title">Dashboard <small>Ringkasan dan infografis kondisi pergudangan</small></h1>
+
+<% if (typeof flash !== 'undefined' && (flash.ok || flash.err)) { %>
+  <div class="flash <%= flash.ok ? 'ok' : 'err' %>"><%= flash.ok || flash.err %></div>
+<% } %>
+
+<div class="grid" style="grid-template-columns:repeat(5,1fr)">
+  <div class="stat"><div class="ic blue">&#9671;</div><div><div class="v"><%= items.length %></div><div class="l">Total Barang</div></div></div>
+  <div class="stat"><div class="ic green">&#8595;</div><div><div class="v"><%= (totals.sumIn || 0).toLocaleString('id-ID') %></div><div class="l">Stok Masuk (unit)</div></div></div>
+  <div class="stat"><div class="ic red">&#8593;</div><div><div class="v"><%= (totals.sumOut || 0).toLocaleString('id-ID') %></div><div class="l">Stok Keluar (unit)</div></div></div>
+  <div class="stat"><div class="ic amber">&#9888;</div><div><div class="v"><%= totals.low || 0 %></div><div class="l">Stok Menipis</div></div></div>
+  <div class="stat"><div class="ic green">&#8644;</div><div><div class="v"><%= (typeof totals.txCount !== 'undefined') ? totals.txCount : (stockIn.length + stockOut.length) %></div><div class="l">Total Transaksi</div></div></div>
+</div>
+
+<div class="grid grid-3" style="margin-top:20px">
+  <div class="card">
+    <h3>Status Stok</h3>
+    <div style="height:220px"><canvas id="chStatus"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>Pergerakan Masuk / Keluar</h3>
+    <div style="height:220px"><canvas id="chMove"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>Stok per Kategori</h3>
+    <div style="height:220px"><canvas id="chKategori"></canvas></div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <h3 style="margin:0">Rincian Transaksi per Periode</h3>
+    <div class="seg" id="segPeriod" style="display:flex;background:var(--bg);border-radius:8px;padding:3px">
+      <button data-p="day" class="segbtn active">Hari</button>
+      <button data-p="week" class="segbtn">Minggu</button>
+      <button data-p="month" class="segbtn">Bulan</button>
+    </div>
+  </div>
+  <div style="height:260px;margin-top:12px"><canvas id="chDetail"></canvas></div>
+  <div id="detailTable" style="margin-top:16px"></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>&#128737; Stok Masuk Terbaru</h3>
+    <table>
+      <thead><tr><th>Tanggal</th><th>Barang</th><th class="td-right">Jumlah</th><th>Supplier</th></tr></thead>
+      <tbody>
+      <% stockIn.forEach(function(r) { %>
+        <tr><td><%= fmtTgl(r.tanggal) %></td><td><%= r.item %></td><td class="td-right"><strong>+<%= r.jumlah %></strong></td><td><%= r.supplier || '-' %></td></tr>
+      <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h3>&#128230; Stok Keluar Terbaru</h3>
+    <table>
+      <thead><tr><th>Tanggal</th><th>Barang</th><th class="td-right">Jumlah</th><th>Penerima</th></tr></thead>
+      <tbody>
+      <% stockOut.forEach(function(r) { %>
+        <tr><td><%= fmtTgl(r.tanggal) %></td><td><%= r.item %></td><td class="td-right"><strong>-<%= r.jumlah %></strong></td><td><%= r.penerima || '-' %></td></tr>
+      <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<script>
+const DATA = <%- JSON.stringify({
+  items: (typeof items !== 'undefined' ? items : []).map(i => ({ nama: i.nama, stok: i.stok, min: i.min_stok })),
+  byKategori: (typeof byKategori !== 'undefined' ? byKategori : []),
+  allIn: (typeof allIn !== 'undefined' ? allIn : []),
+  allOut: (typeof allOut !== 'undefined' ? allOut : [])
+}) %>;
+
+// ===== Hitung status stok =====
+let aman = 0, menipis = 0, habis = 0;
+DATA.items.forEach(i => {
+  if (i.stok === 0) habis++;
+  else if (i.stok <= i.min) menipis++;
+  else aman++;
+});
+
+// ===== Donut: status stok =====
+new Chart(document.getElementById('chStatus'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Aman', 'Menipis', 'Habis'],
+    datasets: [{ data: [aman, menipis, habis], backgroundColor: ['#16a34a', '#d97706', '#dc2626'], borderWidth: 0 }]
+  },
+  options: {
+    maintainAspectRatio: false, cutout: '62%',
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 14, font: { size: 12 } } },
+      tooltip: { callbacks: { label: c => ` ${c.label}: ${c.parsed} barang (${Math.round(c.parsed / DATA.items.length * 100)}%)` } }
+    }
+  }
+});
+
+// ===== Garis: kumulatif masuk vs keluar per hari =====
+(function () {
+  const byDay = {};
+  DATA.allIn.forEach(r => { byDay[r.tanggal] = byDay[r.tanggal] || { in: 0, out: 0 }; byDay[r.tanggal].in += r.jumlah; });
+  DATA.allOut.forEach(r => { byDay[r.tanggal] = byDay[r.tanggal] || { in: 0, out: 0 }; byDay[r.tanggal].out += r.jumlah; });
+  const days = Object.keys(byDay).sort().slice(-14);
+  let cIn = 0, cOut = 0;
+  const cumIn = [], cumOut = [];
+  days.forEach(d => { cIn += byDay[d].in; cOut += byDay[d].out; cumIn.push(cIn); cumOut.push(cOut); });
+  new Chart(document.getElementById('chMove'), {
+    type: 'line',
+    data: {
+      labels: days.map(d => fmtLabel(d, 'day')),
+      datasets: [
+        { label: 'Kumulatif Masuk', data: cumIn, borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,.12)', fill: true, tension: .3 },
+        { label: 'Kumulatif Keluar', data: cumOut, borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,.12)', fill: true, tension: .3 }
+      ]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 14, font: { size: 12 } } } },
+      scales: { y: { beginAtZero: true }, x: { ticks: { maxRotation: 60, minRotation: 45, font: { size: 10 } } } }
+    }
+  });
+})();
+
+// ===== Batas horizontal: stok per kategori =====
+new Chart(document.getElementById('chKategori'), {
+  type: 'bar',
+  data: {
+    labels: DATA.byKategori.map(k => k.nama),
+    datasets: [{ label: 'Stok', data: DATA.byKategori.map(k => k.stok), backgroundColor: '#2563eb', borderRadius: 6 }]
+  },
+  options: {
+    indexAxis: 'y', maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true } }
+  }
+});
+
+// ===== Bucket periode =====
+function isoWeek(dateStr) {
+  const d = new Date(dateStr); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  const week = 1 + Math.round((t - yearStart) / 7 / 86400000);
+  return t.getUTCFullYear() + '-W' + String(week).padStart(2, '0');
+}
+const PERIODE = {
+  day:   (t) => t,
+  week:  (t) => isoWeek(t),
+  month: (t) => t.slice(0, 7)
+};
+const JMLAN = { day: 'Hari', week: 'Minggu', month: 'Bulan' };
+
+// Format label per periode — Hari: DD-MM-YYYY (contoh 27-11-2026)
+function fmtLabel(k, mode) {
+  if (mode === 'day') {
+    const p = k.split('-'); // k = YYYY-MM-DD
+    const dd = String(parseInt(p[2], 10)).padStart(2, '0');
+    const mm = String(parseInt(p[1], 10)).padStart(2, '0');
+    return p.length === 3 ? dd + '-' + mm + '-' + p[0] : k;
+  }
+  if (mode === 'week') {
+    const m = k.match(/^(\d{4})-W(\d+)$/);
+    return m ? 'Minggu ke-' + m[2] + ' (' + m[1] + ')' : k;
+  }
+  if (mode === 'month') {
+    const p = k.split('-');
+    const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][parseInt(p[1], 10) - 1];
+    return bulan + ' ' + p[0];
+  }
+  return k;
+}
+
+let chartDetail = null;
+function renderPeriode(mode) {
+  const key = PERIODE[mode];
+  const agg = {};
+  DATA.allIn.forEach(r => {
+    const k = key(r.tanggal);
+    if (!agg[k]) agg[k] = { in: 0, out: 0, nIn: 0, nOut: 0 };
+    agg[k].in += r.jumlah; agg[k].nIn++;
+  });
+  DATA.allOut.forEach(r => {
+    const k = key(r.tanggal);
+    if (!agg[k]) agg[k] = { in: 0, out: 0, nIn: 0, nOut: 0 };
+    agg[k].out += r.jumlah; agg[k].nOut++;
+  });
+  const keys = Object.keys(agg).sort().slice(-10);
+
+  if (chartDetail) chartDetail.destroy();
+  chartDetail = new Chart(document.getElementById('chDetail'), {
+    type: 'bar',
+    data: {
+      labels: keys.map(k => fmtLabel(k, mode)),
+      datasets: [
+        { label: 'Stok Masuk', data: keys.map(k => agg[k].in), backgroundColor: '#16a34a', borderRadius: 4 },
+        { label: 'Stok Keluar', data: keys.map(k => agg[k].out), backgroundColor: '#dc2626', borderRadius: 4 }
+      ]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 14, font: { size: 12 } } } },
+      scales: { x: { title: { display: true, text: JMLAN[mode] } }, y: { beginAtZero: true } }
+    }
+  });
+
+  let totIn = 0, totOut = 0, totTx = 0;
+  let rows = keys.map(k => {
+    totIn += agg[k].in; totOut += agg[k].out; totTx += agg[k].nIn + agg[k].nOut;
+    return `<tr><td><strong>${fmtLabel(k, mode)}</strong></td><td class="td-right"><span class="badge ok">+${agg[k].in}</span></td><td class="td-right"><span class="badge low">-${agg[k].out}</span></td><td class="td-right">${agg[k].nIn + agg[k].nOut}</td></tr>`;
+  }).reverse().join('');
+  document.getElementById('detailTable').innerHTML = `
+    <table>
+      <thead><tr><th>${JMLAN[mode]}</th><th class="td-right">Jumlah Masuk</th><th class="td-right">Jumlah Keluar</th><th class="td-right">Transaksi</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4" style="text-align:center;color:var(--muted)">Belum ada transaksi</td></tr>'}
+      <tr style="border-top:2px solid var(--border)"><td><strong>Total (${keys.length} ${JMLAN[mode].toLowerCase()})</strong></td>
+      <td class="td-right"><strong>+${totIn}</strong></td><td class="td-right"><strong>-${totOut}</strong></td><td class="td-right"><strong>${totTx}</strong></td></tr>
+      </tbody>
+    </table>`;
+}
+renderPeriode('day');
+
+document.querySelectorAll('#segPeriod .segbtn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#segPeriod .segbtn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderPeriode(btn.dataset.p);
+  });
+});
+</script>
+<style>
+.segbtn { border:none; background:transparent; padding:7px 16px; font-size:13px; font-weight:600; border-radius:6px; cursor:pointer; color:var(--muted); }
+.segbtn.active { background:#fff; color:var(--primary); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+@media (max-width:1100px) { .grid[style*="repeat(5"] { grid-template-columns:repeat(2,1fr) !important; } }
+@media print { .card:has(canvas) { break-inside:avoid; } }
+</style>
+<%- include('partial/tail') %>

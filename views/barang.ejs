@@ -1,0 +1,71 @@
+<%- include('partial/head', { title: 'Data Barang', active: 'barang' }) %>
+
+<h1 class="page-title">Data Barang <small>Kelola katalog barang yang ada di gudang</small></h1>
+
+<% if (typeof flash !== 'undefined' && (flash.ok || flash.err)) { %>
+  <div class="flash <%= flash.ok ? 'ok' : 'err' %>"><%= flash.ok || flash.err %></div>
+<% } %>
+
+<div class="card">
+  <h3>Tambah Barang Baru</h3>
+  <form method="POST" action="/barang">
+    <div class="frm">
+      <div><label>Kode *</label><input name="kode" required placeholder="SW-001"></div>
+      <div><label>Nama Barang *</label><input name="nama" required placeholder="Switch"></div>
+      <div>
+        <label>Kategori</label>
+        <select name="kategori_id"><option value="">— Pilih —</option>
+        <% categories.forEach(function(c) { %><option value="<%= c.id %>"><%= c.nama %></option><% }); %>
+        </select>
+      </div>
+      <div><label>Satuan</label><input name="satuan" value="pcs" placeholder="pcs / unit / rim"></div>
+      <div><label>Seri/SKU</label><input name="sn" placeholder="Nomor serial, opsional"></div>
+      <div><label>Stok Awal</label><input type="number" name="stok" value="0" min="0"></div>
+      <div><label>Stok Minimum</label><input type="number" name="min_stok" value="0" min="0"></div>
+      <div><label>Lokasi Rak</label><input name="lokasi_rak" placeholder="Rak A1"></div>
+    </div>
+    <div class="full" style="margin-top:14px"><button class="btn btn-primary">Simpan Barang</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Daftar Barang <span class="badge-n"><%= items.length %></span></h3>
+  <table>
+    <thead><tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Seri/SKU</th><th class="td-right">Stok</th><th>Rak</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <% if (items.length === 0) { %>
+      <tr><td colspan="8" style="text-align:center;color:var(--muted)">Belum ada barang</td></tr>
+    <% } %>
+    <% items.forEach(function(i) { %>
+      <tr>
+        <td><%= i.kode %></td><td><strong><%= i.nama %></strong></td><td><%= i.kategori || '-' %></td>
+        <td><%= i.sn || '-' %></td>
+        <td class="td-right"><%= i.stok %> <%= i.satuan %></td>
+        <td><%= i.lokasi_rak || '-' %></td>
+        <td><% if (i.stok === 0) { %><span class="badge low">Habis</span>
+            <% } else if (i.stok <= i.min_stok) { %><span class="badge won">Menipis</span>
+            <% } else { %><span class="badge ok">Aman</span><% } %></td>
+        <td class="td-right">
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('edit<%= i.id %>').style.display='block'">Edit</button>
+          <form method="POST" action="/barang/<%= i.id %>/delete" onsubmit="return confirm('Hapus barang <%= i.nama %>? Semua transaksi terkait juga akan dihapus.')">
+            <button class="btn btn-danger btn-sm">Hapus</button>
+          </form>
+          <form id="edit<%= i.id %>" method="POST" action="/barang/<%= i.id %>/edit" style="display:none;width:280px;margin-top:8px">
+            <label>Nama</label><input name="nama" value="<%= i.nama %>" style="margin-bottom:6px">
+            <label>Kategori</label>
+            <select name="kategori_id" style="margin-bottom:6px"><option value="">— Tanpa kategori —</option>
+            <% categories.forEach(function(c) { if (String(c.id) === String(i.kategori_id)) { %><option value="<%= c.id %>" selected><%= c.nama %></option><% } else { %><option value="<%= c.id %>"><%= c.nama %></option><% } }); %>
+            </select>
+            <label>Seri/SKU</label><input name="sn" value="<%= i.sn || '' %>" style="margin-bottom:6px">
+            <label>Stok Minimum</label><input name="min_stok" value="<%= i.min_stok %>" style="margin-bottom:6px">
+            <label>Lokasi Lemari</label><input name="lokasi_rak" value="<%= i.lokasi_rak || '' %>" style="margin-bottom:6px">
+            <input type="hidden" name="satuan" value="<%= i.satuan %>">
+            <button class="btn btn-primary btn-sm" style="width:100%">Perbarui</button>
+          </form>
+        </td>
+      </tr>
+    <% }); %>
+    </tbody>
+  </table>
+</div>
+<%- include('partial/tail') %>
